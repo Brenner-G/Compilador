@@ -226,14 +226,23 @@ class Parser:
             self.match('palavra reservada','esac')
             return True
 
+
+        elif tipo == 'identificador':
+            return self.match('identificador')
         else:
             raise ErroSintatico(f"Erro sintatico na linha {linha}: expressão inesperada, encontrado {tipo} ('{lexema}')")
 
     def parse_dispatch(self):
         expr = self.parse_primary()
         token_atual = self.peek()
-        while token_atual is not None and token_atual[0] == 'DOT':
-            self.match('DOT')
+        while token_atual is not None and (token_atual[0] == 'DOT' or token_atual[0] == 'AT'):
+            if token_atual[0] == 'DOT':
+                self.match('DOT')
+            elif token_atual[0] == 'AT':
+                self.match('AT')
+                self.match('TYPE_ID')
+                self.match('DOT')
+
             self.match('OBJECT_ID')
             self.match('LPAREN')
             token_atual = self.peek()

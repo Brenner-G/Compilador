@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-caracter = [':','<',';',',','=','+','-','*','/','"','.','~']
-=======
-caracter = [':','<',';',',','=','+','-','*','/','"','.']
->>>>>>> b5d1edd99774d8189420ff876da288b91ccca9bc
+caracter = [':','<',';',',','=','+','-','*','/','"','.','~','@']
 caracter_abertura = ['{','(']
 caracter_fechamento = ['}',')']
 reservada = ['class','inherits','if','then','else','while','loop','pool','let','in','case','of','esac','new','isvoid','not']
@@ -26,13 +22,9 @@ simbolos = {
             '*':    'TIMES',
             '/':    'DIVIDE',
             '@':    'AT',
-<<<<<<< HEAD
             '.':    'DOT',
             '~':    'NEG',
             '=>':   'DARROW'
-=======
-            '.':    'DOT'
->>>>>>> b5d1edd99774d8189420ff876da288b91ccca9bc
 }
 
 def tipagem(lexema):
