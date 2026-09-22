@@ -1,3 +1,5 @@
+#Descida Recursiva
+
 from lex import tokenizar
 
 def ler_arquivo(caminho):
@@ -16,17 +18,20 @@ class Parser:
         self.tokens = tokens
         self.pos = 0
     
+    # Olha para o token sem avançar e o devolve, devolvendo none caso acabe os tokens
     def peek(self):
         if self.pos < len(self.tokens):
             return self.tokens[self.pos]
         else:
             return None
-
+    # Consome o token atual e o devolve
     def avancar(self):
         tokens = self.peek()
         self.pos += 1
         return tokens
-    
+    # Verifica se o token atual bate com o tipo e lexema
+    # Se bater chama o avancar
+    # Se não lança erro
     def match(self,tipo_esperado,lexema_esperado=None):
         atual = self.peek()
         if atual is None:
@@ -38,14 +43,23 @@ class Parser:
             raise ErroSintatico(f"Erro sintático na linha {linha}: esperava {tipo_esperado}, encontrado {tipo} ('{lexema}')")
         return self.avancar()
 
+
+    def parse_type(self):
+        token_atual = self.peek()
+        if token_atual is not None and token_atual[0] == 'identificador' and token_atual[1] == 'SELF_TYPE':
+            return self.match('identificador','SELF_TYPE')
+        else:
+            return self.match("TYPE_ID")
+
+    #  [[class; ]]+
     def parse_program(self):
         while self.peek() != None:
             self.parse_class()
             self.match("SEMI")
 
+    # class TYPE [inherits TYPE] { [[feature; ]]∗}
     def parse_class(self):
         self.match('palavra reservada', 'class')
-
         self.match('TYPE_ID')
 
         token_atual = self.peek()
@@ -61,6 +75,8 @@ class Parser:
             token_atual = self.peek()
         self.match('RBRACE')
 
+    # ID( [ formal [[, formal]]∗] ) : TYPE { expr }
+    # | ID : TYPE [ <- expr ]
     def parse_feature(self):
         self.match("OBJECT_ID")
 
@@ -71,42 +87,107 @@ class Parser:
             while token_atual is not None and token_atual[0] != 'RPAREN':
                 self.match("OBJECT_ID")
                 self.match("COLON")
-                self.match('TYPE_ID')
+                self.match("TYPE_ID")
                 token_atual = self.peek()
                 if token_atual is not None and token_atual[0] == 'COMMA':
                     self.match('COMMA')
                     token_atual = self.peek()
             self.match("RPAREN")
             self.match("COLON")
-            self.match("TYPE_ID")
+            self.parse_type()
             self.match("LBRACE")
             self.parse_expr()
             self.match("RBRACE")
 
         elif token_atual is not None and token_atual[0] == 'COLON':
             self.match("COLON")
-            self.match("TYPE_ID")
+            self.parse_type()
             token_atual = self.peek()
             if token_atual is not None and token_atual[0] == 'ASSIGN':
                 self.match("ASSIGN")
                 self.parse_expr()
-
-
                 
-
+    # entrada de qualquer expressão
+    # desce oeka cadeua de orecedebcua: comparacao -> termo -> fator -> dispatch -> primary
     def parse_expr(self):
         return self.parse_comparacao()
+    
+    # expr[@TYPE].ID( [ expr [[, expr]]∗] )
+    def parse_dispatch(self):
+        expr = self.parse_primary()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] in ('DOT','AT'):
+            if token_atual[0] == 'DOT':
+                self.match('DOT')
+            elif token_atual[0] == 'AT':
+                self.match('AT')
+                self.match('TYPE_ID')
+                self.match('DOT')
 
+            self.match('OBJECT_ID')
+            self.match('LPAREN')
+            token_atual = self.peek()
+            while token_atual is not None and token_atual[0] != 'RPAREN':
+                self.parse_expr()
+                token_atual = self.peek()
+                if token_atual is not None and token_atual[0] == 'COMMA':
+                    self.match("COMMA")
+                    token_atual = self.peek()
+            self.match('RPAREN')
+            token_atual = self.peek()
+        return expr
 
+    # nível de '*' e '/'
+    def parse_fator(self):
+        expr = self.parse_dispatch()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] in ('TIMES','DIVIDE'):
+            if token_atual[0] == 'TIMES':
+                self.match('TIMES')
+            elif token_atual[0] == 'DIVIDE':
+                self.match('DIVIDE')
+            self.parse_dispatch()
+            token_atual = self.peek()
+        return expr
+
+    # nível de '+' e '-'
+    def parse_termo(self):
+        expr = self.parse_fator()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] in ('PLUS','MINUS'):
+            if token_atual[0] == 'PLUS':
+                self.match('PLUS')
+            elif token_atual[0] == 'MINUS':
+                self.match('MINUS')
+            self.parse_fator()
+            token_atual = self.peek()
+        return expr
+
+    # nível de '<=' , '<' , '='
+    def parse_comparacao(self):
+        expr = self.parse_termo()
+        token_atual = self.peek()
+        if token_atual is not None and token_atual[0] in ('LE','LT','EQ'):
+            if token_atual[0] == 'LE':
+                self.match('LE')
+            elif token_atual[0] == 'LT':
+                self.match('LT')
+            elif token_atual[0] == 'EQ':
+                self.match('EQ')
+            self.parse_termo()
+        return expr
+
+    # Declaração dentro de um let ID : TYPE [ <- expr ]
     def parse_let_decl(self):
         self.match("OBJECT_ID")
         self.match("COLON")
-        self.match('TYPE_ID')
+        self.parse_type()
         token_atual = self.peek()
         if token_atual is not None and token_atual[0] == 'ASSIGN':
             self.match('ASSIGN')
             self.parse_expr()
 
+    # branch dentro de um case : ID : TYPE => expr;
     def parse_case_branch(self):
         self.match("OBJECT_ID")
         self.match("COLON")
@@ -145,7 +226,6 @@ class Parser:
                 return self.parse_expr()
             
             else:
-                #provisorio
                 return True
         elif tipo == 'LPAREN':
             self.match('LPAREN')
@@ -159,7 +239,6 @@ class Parser:
             self.match('palavra reservada','else')
             self.parse_expr()
             self.match('palavra reservada','fi')
-            #provisorio
             return True
         
         elif tipo == 'palavra reservada' and lexema == 'while':
@@ -168,7 +247,6 @@ class Parser:
             self.match('palavra reservada','loop')
             self.parse_expr()
             self.match('palavra reservada','pool')
-            #provisorio
             return True
         
         elif tipo == 'LBRACE':
@@ -183,7 +261,7 @@ class Parser:
 
         elif tipo == 'palavra reservada' and lexema == 'new':
             self.match('palavra reservada','new')
-            self.match('TYPE_ID')
+            self.parse_type()
             return True
 
         elif tipo == 'palavra reservada' and lexema == 'isvoid':
@@ -230,71 +308,10 @@ class Parser:
         else:
             raise ErroSintatico(f"Erro sintatico na linha {linha}: expressão inesperada, encontrado {tipo} ('{lexema}')")
 
-    def parse_dispatch(self):
-        expr = self.parse_primary()
-        token_atual = self.peek()
-        while token_atual is not None and token_atual[0] in ('DOT','AT'):
-            if token_atual[0] == 'DOT':
-                self.match('DOT')
-            elif token_atual[0] == 'AT':
-                self.match('AT')
-                self.match('TYPE_ID')
-                self.match('DOT')
-
-            self.match('OBJECT_ID')
-            self.match('LPAREN')
-            token_atual = self.peek()
-            while token_atual is not None and token_atual[0] != 'RPAREN':
-                self.parse_expr()
-                token_atual = self.peek()
-                if token_atual is not None and token_atual[0] == 'COMMA':
-                    self.match("COMMA")
-                    token_atual = self.peek()
-            self.match('RPAREN')
-            token_atual = self.peek()
-        return expr
 
 
-    def parse_fator(self):
-        expr = self.parse_dispatch()
-        token_atual = self.peek()
-        while token_atual is not None and token_atual[0] in ('TIMES','DIVIDE'):
-            if token_atual[0] == 'TIMES':
-                self.match('TIMES')
-            elif token_atual[0] == 'DIVIDE':
-                self.match('DIVIDE')
-            self.parse_dispatch()
-            token_atual = self.peek()
-        return expr
 
-    def parse_termo(self):
-        expr = self.parse_fator()
-        token_atual = self.peek()
-        while token_atual is not None and token_atual[0] in ('PLUS','MINUS'):
-            if token_atual[0] == 'PLUS':
-                self.match('PLUS')
-            elif token_atual[0] == 'MINUS':
-                self.match('MINUS')
-            self.parse_fator()
-            token_atual = self.peek()
-        return expr
-
-
-    def parse_comparacao(self):
-        expr = self.parse_termo()
-        token_atual = self.peek()
-        if token_atual is not None and token_atual[0] in ('LE','LT','EQ'):
-            if token_atual[0] == 'LE':
-                self.match('LE')
-            elif token_atual[0] == 'LT':
-                self.match('LT')
-            elif token_atual[0] == 'EQ':
-                self.match('EQ')
-            self.parse_termo()
-        return expr
-
-
-codigo = ler_arquivo("test.cl")
+codigo = ler_arquivo("cels.cl")
 tamanho = len(codigo)
 tokens = tokenizar(codigo, tamanho)
 p = Parser(tokens)

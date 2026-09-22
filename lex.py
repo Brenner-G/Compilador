@@ -122,6 +122,8 @@ def lex(codigo,pos,linha,tamanho):
     lexema = codigo[inicio:pos]
     if lexema:
         tipo = tipagem(lexema)
+        if tipo == 'palavra reservada':
+            lexema = lexema.lower()
     return tipo,lexema, pos, linha
 
 def tokenizar(codigo,tamanho):
