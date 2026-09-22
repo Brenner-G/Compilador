@@ -93,9 +93,28 @@ class Parser:
                 self.match("ASSIGN")
                 self.parse_expr()
 
+
+                
+
     def parse_expr(self):
-        #provisorio
-        return self.avancar()
+        return self.parse_dispatch()
+
+
+    def parse_let_decl(self):
+        self.match("OBJECT_ID")
+        self.match("COLON")
+        self.match('TYPE_ID')
+        token_atual = self.peek()
+        if token_atual is not None and token_atual[0] == 'ASSIGN':
+            self.match('ASSIGN')
+            self.parse_expr()
+
+    def parse_case_branch(self):
+        self.match("OBJECT_ID")
+        self.match("COLON")
+        self.match('TYPE_ID')
+        self.match('DARROW')
+        self.parse_expr()
 
     def parse_primary(self):
         token_atual = self.peek()
@@ -122,6 +141,11 @@ class Parser:
                         self.match('COMMA')
                         token_atual = self.peek()
                 return self.match('RPAREN')
+
+            elif token_atual is not None and token_atual[0] == 'ASSIGN':
+                self.match('ASSIGN')
+                return self.parse_expr()
+            
             else:
                 #provisorio
                 return True
@@ -129,8 +153,99 @@ class Parser:
             self.match('LPAREN')
             self.parse_expr()
             return self.match('RPAREN')
+        elif tipo == 'palavra reservada' and lexema == 'if':
+            self.match('palavra reservada','if')
+            self.parse_expr()
+            self.match('palavra reservada','then')
+            self.parse_expr()
+            self.match('palavra reservada','else')
+            self.parse_expr()
+            self.match('palavra reservada','fi')
+            #provisorio
+            return True
+        
+        elif tipo == 'palavra reservada' and lexema == 'while':
+            self.match('palavra reservada','while')
+            self.parse_expr()
+            self.match('palavra reservada','loop')
+            self.parse_expr()
+            self.match('palavra reservada','pool')
+            #provisorio
+            return True
+        
+        elif tipo == 'LBRACE':
+            self.match('LBRACE')
+            token_atual = self.peek()
+            while token_atual is not None and token_atual[0] != 'RBRACE':
+                self.parse_expr()
+                self.match('SEMI')
+                token_atual = self.peek()
+            self.match('RBRACE')
+            return True
+
+        elif tipo == 'palavra reservada' and lexema == 'new':
+            self.match('palavra reservada','new')
+            self.match('TYPE_ID')
+            return True
+
+        elif tipo == 'palavra reservada' and lexema == 'isvoid':
+            self.match('palavra reservada','isvoid')
+            self.parse_expr()
+            return True
+
+        elif tipo == 'NEG':
+            self.match('NEG')
+            self.parse_expr()
+            return True
+        elif tipo == 'palavra reservada' and lexema == 'not':
+            self.match('palavra reservada','not')
+            self.parse_expr()
+            return True
+
+        elif tipo == 'palavra reservada' and lexema == 'let':
+            self.match('palavra reservada','let')
+            self.parse_let_decl()
+            token_atual = self.peek()
+            while token_atual is not None and token_atual[1] != 'in':
+                self.match('COMMA')
+                self.parse_let_decl()
+                token_atual = self.peek()
+            self.match('palavra reservada','in')
+            self.parse_expr()
+            return True
+
+        elif tipo == 'palavra reservada' and lexema == 'case':
+            self.match('palavra reservada','case')
+            self.parse_expr()
+            self.match('palavra reservada','of')
+            token_atual = self.peek()
+            while token_atual is not None and token_atual[1] != 'esac':
+                self.parse_case_branch()
+                self.match('SEMI')
+                token_atual = self.peek()
+            self.match('palavra reservada','esac')
+            return True
+
         else:
             raise ErroSintatico(f"Erro sintatico na linha {linha}: expressão inesperada, encontrado {tipo} ('{lexema}')")
+
+    def parse_dispatch(self):
+        expr = self.parse_primary()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] == 'DOT':
+            self.match('DOT')
+            self.match('OBJECT_ID')
+            self.match('LPAREN')
+            token_atual = self.peek()
+            while token_atual is not None and token_atual[0] != 'RPAREN':
+                self.parse_expr()
+                token_atual = self.peek()
+                if token_atual is not None and token_atual[0] == 'COMMA':
+                    self.match("COMMA")
+                    token_atual = self.peek()
+            self.match('RPAREN')
+            token_atual = self.peek()
+        return expr
 
 
 

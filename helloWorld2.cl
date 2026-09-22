@@ -1,5 +1,6 @@
 class Main inherits IO {
     main(): Object {
+        -- comentario
         let hello: String <- "Hello, ",
             name: String <- "",
             ending: String <- "!\n"
