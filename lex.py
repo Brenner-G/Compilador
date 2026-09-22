@@ -1,7 +1,7 @@
 caracter = [':','<',';',',','=','+','-','*','/','"','.','~','@']
 caracter_abertura = ['{','(']
 caracter_fechamento = ['}',')']
-reservada = ['class','inherits','if','then','else','while','loop','pool','let','in','case','of','esac','new','isvoid','not']
+reservada = ['class','inherits','if','then','else','while','loop','pool','let','in','case','of','esac','new','isvoid','not','fi']
 booleano = ['true','false']
 indentificadores = ['self','SELF_TYPE']
 

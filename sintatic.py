@@ -1,5 +1,3 @@
-# algoritimo de descida recursiva
-# atenção a recursão a esquerda
 from lex import tokenizar
 
 def ler_arquivo(caminho):
@@ -97,7 +95,7 @@ class Parser:
                 
 
     def parse_expr(self):
-        return self.parse_dispatch()
+        return self.parse_comparacao()
 
 
     def parse_let_decl(self):
@@ -235,7 +233,7 @@ class Parser:
     def parse_dispatch(self):
         expr = self.parse_primary()
         token_atual = self.peek()
-        while token_atual is not None and (token_atual[0] == 'DOT' or token_atual[0] == 'AT'):
+        while token_atual is not None and token_atual[0] in ('DOT','AT'):
             if token_atual[0] == 'DOT':
                 self.match('DOT')
             elif token_atual[0] == 'AT':
@@ -257,8 +255,46 @@ class Parser:
         return expr
 
 
+    def parse_fator(self):
+        expr = self.parse_dispatch()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] in ('TIMES','DIVIDE'):
+            if token_atual[0] == 'TIMES':
+                self.match('TIMES')
+            elif token_atual[0] == 'DIVIDE':
+                self.match('DIVIDE')
+            self.parse_dispatch()
+            token_atual = self.peek()
+        return expr
 
-codigo = ler_arquivo("helloWorld2.cl")
+    def parse_termo(self):
+        expr = self.parse_fator()
+        token_atual = self.peek()
+        while token_atual is not None and token_atual[0] in ('PLUS','MINUS'):
+            if token_atual[0] == 'PLUS':
+                self.match('PLUS')
+            elif token_atual[0] == 'MINUS':
+                self.match('MINUS')
+            self.parse_fator()
+            token_atual = self.peek()
+        return expr
+
+
+    def parse_comparacao(self):
+        expr = self.parse_termo()
+        token_atual = self.peek()
+        if token_atual is not None and token_atual[0] in ('LE','LT','EQ'):
+            if token_atual[0] == 'LE':
+                self.match('LE')
+            elif token_atual[0] == 'LT':
+                self.match('LT')
+            elif token_atual[0] == 'EQ':
+                self.match('EQ')
+            self.parse_termo()
+        return expr
+
+
+codigo = ler_arquivo("test.cl")
 tamanho = len(codigo)
 tokens = tokenizar(codigo, tamanho)
 p = Parser(tokens)
