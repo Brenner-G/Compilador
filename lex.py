@@ -61,6 +61,8 @@ def lex(codigo,pos,linha,tamanho):
         else:
             pos = pos + 2
             while pos < tamanho-1 and (not codigo[pos] == '*' or not codigo[pos+1] == ')'):
+                if codigo[pos] == '\n':
+                    linha += 1
                 pos += 1
             if pos == tamanho-1:
                 print("Comentario não finalizado")

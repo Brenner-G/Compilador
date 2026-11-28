@@ -311,7 +311,7 @@ class Parser:
 
 
 
-codigo = ler_arquivo("cels.cl")
+codigo = ler_arquivo("helloWorld2.cl")
 tamanho = len(codigo)
 tokens = tokenizar(codigo, tamanho)
 p = Parser(tokens)
